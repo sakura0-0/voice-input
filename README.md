@@ -2,6 +2,8 @@
 
 把原来的 Python FunASR SenseVoice 语音输入重写成单进程 Rust 守护进程，加入声纹门控（只识别本人），并大幅降低延迟。
 
+> **部署到其他 Linux 机器**请阅读 [DEPLOYMENT.md](DEPLOYMENT.md)（系统依赖、模型下载、编译安装、配置迁移、故障排查与卸载清单）。
+
 > 更新：已完成 Step 1 流程优化（整段合并识别、VAD 边界回补、关闭强制补逗号、短段上下文继承、自动停止延长到 2.5s），并加入可切换引擎 `sensevoice` / `whisper`（Whisper large-v3-turbo int8 已下载）。13 段真实人声 + 真人注册录音对比见 `bench/README.md` 与下文第九节。
 
 ## 一、原实现逆向分析与慢的原因
@@ -94,6 +96,7 @@ xclip 写剪贴板 → 30ms → xdotool --clearmodifiers ctrl+v
 - 项目源码：`~/voice-input`（`src/config.rs`, `audio.rs`, `profile.rs`, `speech.rs`, `enroll.rs`, `daemon.rs`, `main.rs`）
 - 对比测试集与结果：`~/voice-input/bench/`（音频文件不随仓库分发；见 `bench/README.md`）
 - 示例配置：`~/voice-input/config.example.toml`；示例热词：`~/voice-input/hotwords.example.txt`
+- 部署与移植文档：`~/voice-input/DEPLOYMENT.md`；新机安装脚本：`scripts/install.sh`
 - 模型/运行时下载脚本：`scripts/download_models.sh`（按 `models.sha256` 校验；模型权重与 llama.cpp 不提交到 Git）
 - 二进制：`~/.local/bin/voice-input`
 - 模型目录：`~/.local/share/voice-input/models/`（共约 332MB，SHA256 见 `~/voice-input/models.sha256`）
