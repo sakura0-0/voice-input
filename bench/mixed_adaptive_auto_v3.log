@@ -1,0 +1,5 @@
+20:42:14.223 模型加载完成 (engine=sensevoice dim=192) 用时 823ms
+/home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/csrc/speech-denoiser-voxlock-stream.h:PrepareVoxLockVoiceSample:123 The voxlock voice sample '~/.local/share/voice-input/enroll.wav' is 25.534 seconds long. Use its loudest 3 seconds within its first 30 seconds.
+20:42:18.327 VoxLock 段内提取结果: raw_dur=9.74s enh_dur=9.74s whole=0.717 median=0.575 pass=0.67 maxw=0.654 ambig=0.33
+20:42:21.633 VoxLock 段内提取结果: raw_dur=9.74s enh_dur=9.74s whole=0.629 median=0.472 pass=0.17 maxw=0.621 ambig=0.83
+20:42:25.692 VoxLock 段内提取结果: raw_dur=9.80s enh_dur=9.80s whole=0.717 median=0.620 pass=0.92 maxw=0.676 ambig=0.08

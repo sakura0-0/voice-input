@@ -1,0 +1,32 @@
+# Build artifacts
+/target/
+/voice-input
+
+# Local models / weights / archives (download with scripts/download_models.sh)
+*.onnx
+*.gguf
+*.tar.bz2
+*.tar.gz
+
+# Biometric / voice recordings / runtime data (never commit)
+voiceprint.json
+enroll.wav
+*.wav
+*.mp3
+bench/audio/
+bench/mixed/
+bench/my_voice/
+
+# Logs / state
+/*.log
+/daemon.log
+/llm.log
+
+# Editor / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+.env

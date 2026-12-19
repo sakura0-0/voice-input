@@ -1,0 +1,22 @@
+=== engine=sensevoice load=753ms warmup=33ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+f_only_10s.wav	10.00	324	28	296	0	0	0	1	NA	
+f_only_full.wav	25.50	882	81	800	0	0	0	1	NA	
+mix_f_a0.4_10s.wav	10.00	316	26	289	0	0	0	1	NA	
+mix_f_a0.4_full.wav	25.50	887	78	808	0	0	0	1	NA	
+mix_f_a0.8_10s.wav	10.00	321	26	295	0	0	0	1	NA	
+mix_f_a0.8_2s.wav	2.00	30	11	19	0	0	0	1	NA	
+mix_f_a0.8_full.wav	25.50	882	77	804	0	0	0	1	NA	
+mix_f_a1.2_10s.wav	10.00	321	27	294	0	0	0	1	NA	
+mix_f_a1.2_full.wav	25.50	869	76	794	0	0	0	1	NA	
+mix_m_a0.4_10s.wav	10.00	314	27	287	0	0	0	1	NA	
+mix_m_a0.4_full.wav	25.50	864	76	788	0	0	0	1	NA	
+mix_m_a0.8_10s.wav	10.00	317	26	291	0	0	0	1	NA	
+mix_m_a0.8_full.wav	25.50	904	77	827	0	0	0	1	NA	
+mix_m_a1.2_10s.wav	10.00	322	27	295	0	0	0	1	NA	
+mix_m_a1.2_full.wav	25.50	872	76	795	0	0	0	1	NA	
+m_only_10s.wav	10.00	320	26	294	0	0	0	1	NA	
+m_only_full.wav	25.50	883	77	806	0	0	0	1	NA	
+user_10s.wav	10.00	506	27	293	185	0	1	0	NA	不如密多时，照见五蕴皆空，度一切苦厄得利死色必空，空不异色，色即是空，空即是色，受想行时亦复如。
+user_2s.wav	2.00	77	9	19	49	0	1	0	NA	不如迷多时照进无蕴气。
+user_full.wav	25.50	1357	79	792	486	0	1	0	NA	观子在菩萨行生般若波罗密多时，照见五蕴皆空，度一切苦厄舍利死，色必空，空不异色，色即是空，空即是色，受想行识亦复如是，舍利死是诸法空相，不生不灭不垢，不净不增不净，是故空中无色，无受相行识，无眼耳鼻，舌生意，色神相未诸法，无眼界乃至无意是界。

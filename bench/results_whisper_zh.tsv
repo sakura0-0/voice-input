@@ -1,0 +1,15 @@
+=== engine=whisper load=1641ms warmup=690ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	acc	rej	CER	text
+0.wav	6.62	1788	34	0	1754	1	0	0.000	after early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels
+1.wav	16.72	5101	54	0	5047	1	0	1.000	神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父 神父
+8k.wav	4.82	1547	17	0	1530	1	0	0.812	這些想法有影響 Hester Prynne 與希望與憑憑憑憑
+en-combined.wav	14.01	2818	41	0	2777	3	0	NA	这, Mrs. Poiser said, blushing, and believing that the captain was really interested in her milk pans, and would adjust his opinion of her to the appearance of her dairy. And while they weakened themselves by the same,
+en.wav	7.15	1476	22	0	1454	2	0	0.121	The tribal chieftain called for the boy and presented him with fifty pieces of gold
+ja.wav	7.20	1836	23	0	1813	1	0	0.765	我們中學是賢奠制的,如果持不來的話,是50元的學校販売的飯店買的。
+ko.wav	4.61	1218	17	0	1200	1	0	1.000	就不想想想想想想想想想想想想想想想
+user_self_sample.wav	1.79	655	10	0	645	1	0	0.833	一加一的
+yue.wav	5.15	998	18	0	980	1	0	0.467	這幾個字都表達不到我想說的意思
+zh-combined.wav	32.47	6808	112	0	6695	6	0	NA	谁在谁前面肯定就是谁 这个OC和AB是不相等的都是从A点进行动的M是往右边走的那你就是往左边走是不是 对所以整理一下是3P好 第一步完整第二步你给我尝试解答一下你看他这道题跟我们看有角度问题是一样的是不是有关系 或者说结合提依来探究关系 来 他现在是什么呢
+zh-voice-sample-f.wav	4.32	1161	17	0	1144	1	0	0.571	15减轻再加上
+zh-voice-sample-m.wav	4.00	988	25	0	962	1	0	0.786	他也是求M的值
+zh.wav	5.59	1143	21	0	1122	1	0	0.154	派放时间早上9点至下午5点

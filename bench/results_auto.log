@@ -1,0 +1,4 @@
+19:33:54.578 模型加载完成 (engine=sensevoice dim=192) 用时 778ms
+19:33:58.846 模型加载完成 (engine=whisper dim=192) 用时 1971ms
+/home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/csrc/offline-whisper-greedy-search-decoder.cc:Decode:307 Warning: the decode stopped at the token limit (33 tokens for 5.64 s of audio, max_tokens_per_second=6, max_context_tokens=224) rather than at an end-of-text token. The text may be truncated. Set the per-stream options 'max_tokens_per_second' and/or 'max_context_tokens' to allow more tokens.
+/home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/csrc/offline-whisper-greedy-search-decoder.cc:Decode:307 Warning: the decode stopped at the token limit (4 tokens for 0.75 s of audio, max_tokens_per_second=6, max_context_tokens=224) rather than at an end-of-text token. The text may be truncated. Set the per-stream options 'max_tokens_per_second' and/or 'max_context_tokens' to allow more tokens.

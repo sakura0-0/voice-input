@@ -1,0 +1,26 @@
+=== engine=sensevoice load=771ms warmup=32ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+f_only_10s.wav	10.00	329	29	300	0	0	0	1	NA	
+f_only_full.wav	25.50	908	84	823	0	0	0	1	NA	
+mix_f_a0.4_10s.wav	10.00	3180	27	616	217	0	1	0	NA	弥多是照见五蕴皆空，等一切苦厄，得利色比空空不一字，色只是空，空皆是色，构想行时亦。
+mix_f_a0.4_full.wav	25.50	954	86	868	0	0	0	1	NA	
+mix_f_a0.8_10s.wav	10.00	339	29	310	0	0	0	1	NA	
+mix_f_a0.8_2s.wav	2.00	29	9	20	0	0	0	1	NA	
+mix_f_a0.8_full.wav	25.50	974	83	890	0	0	0	1	NA	
+mix_f_a1.2_10s.wav	10.00	333	29	304	0	0	0	1	NA	
+mix_f_a1.2_full.wav	25.50	934	81	853	0	0	0	1	NA	
+mix_m_a0.4_10s.wav	10.00	2104	29	620	193	0	1	0	NA	你多少少见五运皆空，赌一切苦厄g色边空空不厌色色即是空，空见如思，若想行时亦复如。
+mix_m_a0.4_full.wav	25.50	942	83	858	0	0	0	1	NA	
+mix_m_a0.8_10s.wav	10.00	328	27	300	0	0	0	1	NA	
+mix_m_a0.8_full.wav	25.50	897	76	820	0	0	0	1	NA	
+mix_m_a1.2_10s.wav	10.00	331	28	303	0	0	0	1	NA	
+mix_m_a1.2_full.wav	25.50	897	79	817	0	0	0	1	NA	
+m_only_10s.wav	10.00	331	28	302	0	0	0	1	NA	
+m_only_full.wav	25.50	899	79	820	0	0	0	1	NA	
+short_f_only_1.5s.wav	1.50	22	8	14	0	0	0	1	NA	
+short_mix_f_a0.4_1.5s.wav	1.50	229	8	32	0	0	0	1	NA	
+short_mix_m_a0.4_1.5s.wav	1.50	25	8	17	0	0	0	1	NA	
+short_user_1.5s.wav	1.50	76	9	16	51	0	1	0	NA	靠进五蕴皆空读。
+user_10s.wav	10.00	549	28	316	204	0	1	0	NA	不如密多时，照见五蕴皆空，度一切苦厄得利死色必空，空不异色，色即是空，空即是色，受想行时亦复如。
+user_2s.wav	2.00	80	10	20	51	0	1	0	NA	不如迷多时照进无蕴气。
+user_full.wav	25.50	1451	84	856	511	0	1	0	NA	观子在菩萨行生般若波罗密多时，照见五蕴皆空，度一切苦厄，舍利死，色必空，空不异色，色即是空，空即是色，受想行识，亦复如是，舍利死，是诸法空相，不生不灭不垢，不净不增不净，是故空中无色，无受相行识，无眼耳鼻，舌生意，色神相未诸法，无眼界乃至无意是界。Yeah.

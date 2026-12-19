@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Input (voice-input)
+Comment=SenseVoice voice input with voiceprint gating + local LLM
+Exec=sh -c 'exec "$HOME/.local/bin/voice-input-daemon.sh"'
+X-GNOME-Autostart-enabled=true
+Terminal=false
