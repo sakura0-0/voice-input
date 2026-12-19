@@ -1,0 +1,45 @@
+=== engine=sensevoice load=1292ms warmup=33ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+0.wav	6.62	140	20	0	121	0	1	0	0.000	After early nightfall, the yellow lamps would light up here and there. The squalid quarter of the brothels.
+1.wav	16.72	338	48	0	290	0	1	0	0.000	God, as a direct consequence of the sin, which man thus punished, had given her a lovely child whose place was on that same dishonoured bosom to connect her parent for ever with the race and descent of mortals and to be finally a blessed soul in heaven.
+8k.wav	4.82	107	14	0	93	0	1	0	0.062	Yet these thoughts affected Hester Priryn less with hope than apprehension.
+en-combined.wav	14.01	292	34	0	258	0	3	0	NA	This Mr Poyser said blush evident in believing that the captain really interested in her milk pan king and would adjust his opinion upon to the appearance of the dairy of some. And while they weakened themselves by the same.
+en.wav	7.15	142	19	0	123	0	2	0	0.000	The tribal chieftain called for the boy and presented him with 50 pieces of code.
+ja.wav	7.20	139	19	0	120	0	1	0	0.000	うちの中学は弁当制で持っていきない場合は50円の学校販売のパンを買う。
+ko.wav	4.61	94	14	0	80	0	1	0	0.000	조 금만 생각 을 하 면서 살 면 훨씬 편할 거야.
+user_self_sample.wav	1.79	51	8	0	43	0	1	0	0.000	1加1等于几？
+yue.wav	5.15	100	15	0	85	0	1	0	0.000	呢几个字都表达唔到我想讲嘅意思。
+zh-combined.wav	32.47	692	86	0	605	0	6	0	NA	谁在前面肯定就是谁是都是从A点动F是右边这个对理画图？你画图步画尝试解答下看他这能算出究系。或者说结合提议来探究关系。来，他现在让我们探究的是什么呢？是吧？
+zh-voice-sample-f.wav	4.32	101	14	0	87	0	1	0	0.000	来，我们带进去15减去0，再加上。
+zh-voice-sample-m.wav	4.00	93	13	0	80	0	1	0	0.071	对啊，你肯定在草个纸啊，你给我算一下，你看一下它也是求M的值。
+zh.wav	5.59	124	17	0	108	0	1	0	0.000	开饭时间早上9点至下午5点。
+=== engine=funasr_nano load=9030ms warmup=1ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+0.wav	6.62	979	19	0	960	0	1	0	0.000	after early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels
+1.wav	16.72	2769	53	0	2716	0	1	0	0.040	God as a direct consequent lent to the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be fin aly a blessed soul in heaven.
+8k.wav	4.82	606	15	0	591	0	1	0	0.000	yet these thoughts affected hester prynne less with hope than apprehension
+en-combined.wav	14.01	2172	36	0	2136	0	3	0	NA	this peter knows nothing that smells like roses fruit not land eggs not objets and seed b获得礼物与看起来没营养也有好多但或许是急舒休自已走不了了在 smokeטרי with SMILE and while thev weakened themselves by the sea
+en.wav	7.15	851	19	0	832	0	2	0	0.045	The tribal chieftain called for the boy and presented him with 50 pieces of gold.
+ja.wav	7.20	903	22	0	881	0	1	0	0.147	うちの中学は弁当制で持っていけない場合は五十円の学校販売のパンを。
+ko.wav	4.61	747	15	0	732	0	1	0	1.588	じょくん万想をめそさんそれはさすがに扇風を与えたのじゃ。
+user_self_sample.wav	1.79	257	9	0	248	0	1	0	0.333	一加一等于几
+yue.wav	5.15	510	16	0	494	0	1	0	0.000	呢几个字都表达唔到我想讲嘅意思
+zh-combined.wav	32.47	4940	94	0	4845	0	6	0	NA	他已经有可以这个OC和AB是不相等的，这个是不相等的。那说那你这个得算M多次不相等，你要看你要去画图知道吗？你不画图你怎么画？你这个地方是不包含你自己算的。对，你这张纸上面要去画，你给我你自己给我尝试解答一下，看看你这折纸以后大概你看一下或者说结合题意来探究关系来他现在让我们探究的是什么呢是吧
+zh-voice-sample-f.wav	4.32	406	14	0	393	0	1	0	0.286	来我们代进去十五减去再加上
+zh-voice-sample-m.wav	4.00	670	13	0	656	0	1	0	0.143	对啊你肯定在超个十啊你给我算一下你看一下它也是求M的值
+zh.wav	5.59	527	16	0	510	0	1	0	0.154	开饭时间早上九点至下午五点
+=== engine=qwen3_asr load=2272ms warmup=229ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+0.wav	6.62	1143	20	0	1122	0	1	0	0.000	After early nightfall, the yellow lamps would light up here and there—the squalid quarter of the brothels.
+1.wav	16.72	2708	49	0	2659	0	1	0	0.005	God, as a direct consequence of the sin which man thus punished, had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven.
+8k.wav	4.82	833	15	0	818	0	1	0	0.000	Yet these thoughts affected Hester Prynne less with hope than apprehension.
+en-combined.wav	14.01	2245	36	0	2208	0	3	0	NA	This being the poison said, was evident, and believing that the captain being really interested in her seat, and would adjust his opinion of her to the appearance of a dairy, a sum, and while they weakened themselves by the same.
+en.wav	7.15	912	20	0	892	0	2	0	0.152	The tribal chief then called for the boy, and presented him with fifty pieces of gold.
+ja.wav	7.20	1088	21	0	1067	0	1	0	0.029	うちの中学は弁当制で持っていない場合は50円の学校販売のパンを買う。
+ko.wav	4.61	823	15	0	808	0	1	0	0.000	조금만 생각을 하면서 살면 훨씬 편할 거야.
+user_self_sample.wav	1.79	395	8	0	387	0	1	0	0.333	一加一等于几？
+yue.wav	5.15	761	16	0	745	0	1	0	0.267	呢幾個字都表達唔到我想講嘅意思。
+zh-combined.wav	32.47	5372	91	0	5281	0	6	0	NA	谁在谁前面，肯定就是谁。他是都是从A点运动的，M是往右边走，N是往左边走，是不是？对。所以整理一下这个图，你要去画图啊。你不画图怎么？好，第一步完成，第二也完成，第三，你给我尝试解答一下，看看他这道题。你这看角度，你看能不能算？是不是探究关系？或者说，结合提议来探究关系。来，他现在让我们探究的是什么呢？是吧？
+zh-voice-sample-f.wav	4.32	632	15	0	617	0	1	0	0.214	来，我们带进去：十五减去零，再加上。
+zh-voice-sample-m.wav	4.00	918	15	0	903	0	1	0	0.179	对啊，你肯定这求个值啊！你给我算一下，你看一下，它也是求M的值。
+zh.wav	5.59	814	17	0	797	0	1	0	0.615	開放時間：早上九點至下午五點。

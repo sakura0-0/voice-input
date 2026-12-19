@@ -92,3 +92,15 @@ FILES=$(ls bench/audio/*.wav | tr '\n' ' ')
 - 混合 0.8×/1.2×：入口证据不满足（要求 `maxw≥θ−0.08` 且 `whole≥θ−0.20`）→ 快速拒绝，不触发 VoxLock。
 - 短段混合 1.5s：拒绝；f 短段尝试 VoxLock 后证据不足拒绝；纯同事短段快速拒绝。
 - 注意：合成语料以本人注册音频为基准（存在同源乐观偏差），同事连续覆盖比真实办公室偶发插话更苛刻；真实场景请用 `record_bench.sh` 录办公真声复测。
+
+
+## 小参数量 ASR 对比（2026-12-20）
+
+- 模型：Qwen3-ASR-0.6B int8（`sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25`，约 1GB）、Fun-ASR-Nano int8（`sherpa-onnx-funasr-nano-int8-2025-12-30`，约 1GB）。模型不随仓库分发，用 `scripts/download_models.sh --extra-asr` 下载并校验 `models-extra.sha256`。
+- 结果文件：
+  - `compare_new_engines_core.tsv`：SenseVoice / Fun-ASR-Nano / Qwen3-ASR 在 13 段核心语料
+  - `compare_new_engines_extra.tsv`：4 段长/粤语/代码混合/歌词
+  - `compare_sensevoice_llm_core.tsv`：SenseVoice + Qwen3-4B LLM 对比
+  - `heart_sutra_{sensevoice,funasr_nano,qwen3_asr}.txt`：25.5s 真人《心经》结果
+  - `extra_refs.tsv` + `extra/qwen_transcript.txt`：额外测试参考文本
+- 结论摘要：Qwen3-ASR-0.6B 在《心经》原始 CER **0.0094**（SenseVoice raw 0.132，SenseVoice+LLM 0.0094），ASR 4.58s；对长歌词/噪声明显更好，短中文有繁体/数字格式/偶发词错误；Fun-ASR-Nano 在短中文/粤语/代码混合较弱且加载慢；SenseVoice 仍是短句最快最稳。

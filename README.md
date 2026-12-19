@@ -323,3 +323,55 @@ enhance = "auto"         # off | auto | voxlock
 - VoxLock 提取后仍用同一 CAM++ profile 校验，虽已收紧入口与阈值，但极端“同事与本人音色接近且重叠”仍有残余风险；合成纯同事控制集为 0 误接受，但不等同于真实环境的安全保证。
 - 合成语料以本人注册音频为基准（存在同源乐观偏差），且同事连续覆盖比真实偶发插话更苛刻；请用 `scripts/record_bench.sh` 录 8 段办公真声并在 `bench/my_voice` 跑一次真实对比。
 - 日志 reason 速查：`ok / ok_windowed / trim_target / voxlock_ok / voxlock_trim / voxlock_failed / context_inherit / voice_mismatch / too_short`。
+
+
+## 十二、2026-12-20 小参数量专用 ASR 模型对比（Qwen3-ASR-0.6B / Fun-ASR-Nano）
+
+为评估是否有比 SenseVoiceSmall 更适合本地 CPU 的小参数 ASR，新增了可选引擎（代码在 `src/speech.rs`，模型下载：`scripts/download_models.sh --extra-asr`）：
+
+- **Qwen3-ASR-0.6B**（阿里，Apache-2.0，30 语言 + 22 中文方言，int8 ONNX，模型约 1GB）
+- **Fun-ASR-Nano-2512**（FunAudioLLM，800M，Apache-2.0，中英日 + 7 方言 + 26 口音，int8 ONNX，模型约 1GB）
+- 现有：SenseVoiceSmall（234M）、Whisper large-v3-turbo（809M，已实测较差）
+
+切换方式：配置 `engine = "qwen3_asr"` 或 `"funasr_nano"`；或用 `voice-input test-file xxx.wav --engine qwen3_asr` 临时对比。
+
+### 实测结果（本机 i7-13700 纯 CPU；详见 `bench/compare_new_engines_core.tsv`、`compare_new_engines_extra.tsv`、`heart_sutra_*.txt`、`compare_sensevoice_llm_core.tsv`）
+
+**1) 25.5s 真人《心经》录音（门控开启）**
+
+| 引擎 | 原始 CER | ASR 耗时 | 备注 |
+|---|---|---|---|
+| SenseVoiceSmall | 0.132 | 0.46s | 加 Qwen3-4B LLM 纠错后 CER **0.0094**（+8.5s） |
+| Fun-ASR-Nano | 0.0849 | 4.37s | 比 SenseVoice 强，但有重复字与标点问题 |
+| **Qwen3-ASR-0.6B** | **0.0094** | **4.58s** | **无需 LLM 即达到纠错后水平**；比 SenseVoice+LLM 快约 4s 且省 4.7GB LLM 内存 |
+
+**2) 13 段核心真实语料（短句为主，无门控原始 CER）**
+
+| 文件 | SenseVoice | Fun-ASR-Nano | Qwen3-ASR-0.6B |
+|---|---|---|---|
+| 0.wav / 1.wav（英文长句） | 0.000 / 0.000 | 0.000 / 0.040 | 0.000 / 0.005 |
+| 8k.wav（8k 电话音质） | 0.062 | 0.000 | 0.000 |
+| en.wav | 0.000 | 0.045 | 0.152 |
+| ja.wav / ko.wav | 0.000 / 0.000 | 0.147 / 1.588（韩语幻觉） | 0.029 / 0.000 |
+| yue.wav | 0.000 | 0.000 | 0.267（繁体差异） |
+| zh.wav | 0.000 | 0.154 | 0.615（“開放時間”+繁体+中文数字） |
+| zh-voice-sample-f / -m | 0.000 / 0.071 | 0.286 / 0.143 | 0.214 / 0.179（数字格式/繁体） |
+| 1.79s 旧本人样本 | 0.000 | 0.333 | 0.333（“一加一”数字写法差异，语义正确） |
+
+**3) 额外长/噪声/粤语/代码混合样本**
+
+| 文件 | SenseVoice | Fun-ASR-Nano | Qwen3-ASR-0.6B |
+|---|---|---|---|
+| cantonese.wav (16s) | 0.064 | 0.723 | 0.074 |
+| codeswitch.wav (6s) | 0.320 | 1.000 | 0.320 |
+| fast1.wav (11s) | 0.138 | 0.446 | 0.123 |
+| qiqiu1.wav (51s 歌词) | 0.761 | 0.194 | **0.156** |
+
+**延迟与内存（峰值 RSS）**：SenseVoice ~351MB；Qwen3-ASR-0.6B ~1.47GB（4–7s 短句 ASR 0.6–1.1s，25s 音频 4.6s）；Fun-ASR-Nano ~1.78GB（短句 0.5–2.7s、25s 4.4s，模型加载较慢）；当前 Qwen3-4B LLM llama-server 约 4.7GB。
+
+### 结论
+
+- **Qwen3-ASR-0.6B 是本次最大发现**：长句/上下文/抗噪/歌词类明显最强，25.5s《心经》原始输出 CER 0.9%（与 SenseVoice+LLM 持平），但 ASR 只要 4.6s（比 SenseVoice+LLM 8.9s 更快），且不依赖 4B LLM 的 4.7GB 内存；短中文偶发繁体/数字格式/个别词错误，可加轻量简繁转换/规则或仅在短句时配合 LLM。
+- **Fun-ASR-Nano 不推荐作为默认**：中文短句和粤语/代码混合弱于 SenseVoice，慢且加载重；仅长歌词类有亮点。
+- **SenseVoiceSmall 仍是低延迟默认引擎**（短句 0.05–0.15s、中文简体标点稳定），Qwen3-ASR 作为可选高精度引擎（尤其适合长句办公听写）。
+- 同时修复了 LLM 纠错的两个保护问题：纯英文/无 CJK 文本直接跳过 LLM（避免模型输出中文解释）；输出含“原句/原样输出/无法”等解释性标记或新 prompt 违规时自动回退原文。

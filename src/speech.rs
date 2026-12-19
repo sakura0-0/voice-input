@@ -2,10 +2,11 @@ use crate::config::Config;
 use crate::profile::{l2_normalize, VoiceProfile};
 use anyhow::{anyhow, Result};
 use sherpa_onnx::{
-    OfflineRecognizer, OfflineRecognizerConfig, OfflineSenseVoiceModelConfig,
-    OfflineSpeechDenoiser, OfflineSpeechDenoiserConfig, OfflineSpeechDenoiserVoxLockModelConfig,
-    OfflineWhisperModelConfig, SileroVadModelConfig, SpeakerEmbeddingExtractor,
-    SpeakerEmbeddingExtractorConfig, VadModelConfig, VoiceActivityDetector,
+    OfflineFunASRNanoModelConfig, OfflineQwen3ASRModelConfig, OfflineRecognizer,
+    OfflineRecognizerConfig, OfflineSenseVoiceModelConfig, OfflineSpeechDenoiser,
+    OfflineSpeechDenoiserConfig, OfflineSpeechDenoiserVoxLockModelConfig, OfflineWhisperModelConfig,
+    SileroVadModelConfig, SpeakerEmbeddingExtractor, SpeakerEmbeddingExtractorConfig,
+    VadModelConfig, VoiceActivityDetector,
 };
 use std::path::{Path, PathBuf};
 use std::time::{Instant, UNIX_EPOCH};
@@ -127,9 +128,60 @@ impl SpeechEngine {
                 rcfg.model_config.tokens = Some(tokens.to_string_lossy().to_string());
                 rcfg.model_config.num_threads = cfg.whisper_num_threads.max(1);
             }
+            "funasr_nano" | "funasr-nano" | "funasr" => {
+                let dir = models.join("funasr-nano");
+                let encoder_adaptor = dir.join("encoder_adaptor.int8.onnx");
+                let embedding = dir.join("embedding.int8.onnx");
+                let llm = dir.join("llm.int8.onnx");
+                let tokenizer = dir.join("Qwen3-0.6B");
+                for p in [&encoder_adaptor, &embedding, &llm, &tokenizer] {
+                    if !p.exists() {
+                        return Err(anyhow!(
+                            "缺少 Fun-ASR Nano 模型文件: {}（请运行 scripts/download_models.sh 或手动放置模型到 {}）",
+                            p.display(),
+                            dir.display()
+                        ));
+                    }
+                }
+                rcfg.model_config.funasr_nano = OfflineFunASRNanoModelConfig {
+                    encoder_adaptor: Some(encoder_adaptor.to_string_lossy().to_string()),
+                    embedding: Some(embedding.to_string_lossy().to_string()),
+                    llm: Some(llm.to_string_lossy().to_string()),
+                    tokenizer: Some(tokenizer.to_string_lossy().to_string()),
+                    ..Default::default()
+                };
+                rcfg.decoding_method = Some("greedy_search".into());
+                rcfg.model_config.tokens = Some(String::new());
+                rcfg.model_config.num_threads = cfg.num_threads.max(4);
+            }
+            "qwen3_asr" | "qwen3-asr" | "qwen3" => {
+                let dir = models.join("qwen3-asr-0.6b");
+                let conv_frontend = dir.join("conv_frontend.onnx");
+                let encoder = dir.join("encoder.int8.onnx");
+                let decoder = dir.join("decoder.int8.onnx");
+                let tokenizer = dir.join("tokenizer");
+                for p in [&conv_frontend, &encoder, &decoder, &tokenizer] {
+                    if !p.exists() {
+                        return Err(anyhow!(
+                            "缺少 Qwen3-ASR 模型文件: {}（请运行 scripts/download_models.sh 或手动放置模型到 {}）",
+                            p.display(),
+                            dir.display()
+                        ));
+                    }
+                }
+                rcfg.model_config.qwen3_asr = OfflineQwen3ASRModelConfig {
+                    conv_frontend: Some(conv_frontend.to_string_lossy().to_string()),
+                    encoder: Some(encoder.to_string_lossy().to_string()),
+                    decoder: Some(decoder.to_string_lossy().to_string()),
+                    tokenizer: Some(tokenizer.to_string_lossy().to_string()),
+                    ..Default::default()
+                };
+                rcfg.model_config.tokens = Some(String::new());
+                rcfg.model_config.num_threads = cfg.num_threads.max(4);
+            }
             other => {
                 return Err(anyhow!(
-                    "未知 ASR 引擎 '{}'（可选: sensevoice, whisper）",
+                    "未知 ASR 引擎 '{}'（可选: sensevoice, whisper, funasr_nano, qwen3_asr）",
                     other
                 ));
             }

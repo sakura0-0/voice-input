@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Download runtime models/binaries for voice-input (Linux x86_64, CPU only).
 # Models are NOT stored in Git; checksums are in models.sha256.
+# Usage: scripts/download_models.sh [--extra-asr]
+#   --extra-asr   also download optional Qwen3-ASR-0.6B and Fun-ASR-Nano ONNX models
 set -euo pipefail
+
+EXTRA_ASR=0
+if [ "${1:-}" = "--extra-asr" ] || [ "${INSTALL_EXTRA_ASR:-0}" = "1" ]; then
+    EXTRA_ASR=1
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -92,9 +99,28 @@ ln -sfn "$LLAMA_DIR/llama-cli" "$BIN_DIR/llama-cli"
 # --- Qwen3-4B-Instruct-2507 Q4_K_M GGUF ---
 fetch_big "$QWEN_URL" "$MODELS/llm/$QWEN_FILE" "$QWEN_SIZE"
 
+# --- Optional extra ASR engines: Qwen3-ASR-0.6B, Fun-ASR-Nano ---
+if [ "$EXTRA_ASR" = "1" ]; then
+    mkdir -p "$MODELS/qwen3-asr-0.6b" "$MODELS/funasr-nano"
+    if [ ! -f "$MODELS/qwen3-asr-0.6b/encoder.int8.onnx" ] || [ ! -f "$MODELS/qwen3-asr-0.6b/decoder.int8.onnx" ]; then
+        fetch "$BASE_GH/asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2" "$TMP/qwen3-asr.tar.bz2"
+        tar xjf "$TMP/qwen3-asr.tar.bz2" -C "$TMP"
+        cp -r "$TMP/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/." "$MODELS/qwen3-asr-0.6b/"
+    fi
+    if [ ! -f "$MODELS/funasr-nano/encoder_adaptor.int8.onnx" ] || [ ! -f "$MODELS/funasr-nano/llm.int8.onnx" ]; then
+        fetch "$BASE_GH/asr-models/sherpa-onnx-funasr-nano-int8-2025-12-30.tar.bz2" "$TMP/funasr-nano.tar.bz2"
+        tar xjf "$TMP/funasr-nano.tar.bz2" -C "$TMP"
+        cp -r "$TMP/sherpa-onnx-funasr-nano-int8-2025-12-30/." "$MODELS/funasr-nano/"
+    fi
+fi
+
 # --- Verify checksums ---
 echo "[verify] sha256sum -c models.sha256"
 (cd "$MODELS" && sha256sum -c "$ROOT/models.sha256")
+if [ "$EXTRA_ASR" = "1" ]; then
+    echo "[verify] sha256sum -c models-extra.sha256"
+    (cd "$MODELS" && sha256sum -c "$ROOT/models-extra.sha256")
+fi
 
 echo
 echo "Done. Models in: $MODELS"

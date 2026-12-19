@@ -1,0 +1,3 @@
+01:28:59.167 模型加载完成 (engine=sensevoice dim=192) 用时 782ms
+01:29:04.098 模型加载完成 (engine=funasr_nano dim=192) 用时 3136ms
+01:29:18.962 模型加载完成 (engine=qwen3_asr dim=192) 用时 2357ms

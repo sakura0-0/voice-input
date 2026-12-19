@@ -127,8 +127,14 @@ pub fn config_path() -> PathBuf {
 impl Config {
     pub fn validate(&self) -> anyhow::Result<()> {
         let engine = self.engine.trim().to_ascii_lowercase();
-        if !matches!(engine.as_str(), "" | "sensevoice" | "sense_voice" | "whisper") {
-            anyhow::bail!("配置错误 engine='{}'（可选 sensevoice / whisper）", self.engine);
+        if !matches!(
+            engine.as_str(),
+            "" | "sensevoice" | "sense_voice" | "whisper" | "funasr_nano" | "funasr-nano" | "funasr" | "qwen3_asr" | "qwen3-asr" | "qwen3"
+        ) {
+            anyhow::bail!(
+                "配置错误 engine='{}'（可选 sensevoice / whisper / funasr_nano / qwen3_asr）",
+                self.engine
+            );
         }
         let gm = self.gate_mode.trim().to_ascii_lowercase();
         if !matches!(gm.as_str(), "adaptive" | "legacy") {

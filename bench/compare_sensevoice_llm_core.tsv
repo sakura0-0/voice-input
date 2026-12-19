@@ -1,0 +1,15 @@
+=== engine=sensevoice load=816ms warmup=32ms ===
+file	dur_s	proc_ms	vad_ms	gate_ms	asr_ms	llm_ms	acc	rej	CER	text
+0.wav	6.62	3561	19	0	131	3411	1	0	0.000	After early nightfall, the yellow lamps would light up here and there. The squalid quarter of the brothels.
+1.wav	16.72	1648	50	0	310	1288	1	0	0.000	God, as a direct consequence of the sin, which man thus punished, had given her a lovely child whose place was on that same dishonoured bosom to connect her parent for ever with the race and descent of mortals and to be finally a blessed soul in heaven.
+8k.wav	4.82	1123	17	0	104	1001	1	0	0.062	Yet these thoughts affected Hester Priryn less with hope than apprehension.
+en-combined.wav	14.01	3052	39	0	275	2739	3	0	NA	This Mr Poyser said blush evident in believing that the captain really interested in her milk pan king and would adjust his opinion upon to the appearance of the dairy of some. And while they weakened themselves by the same.
+en.wav	7.15	3446	24	0	173	3250	2	0	0.576	原句为英文，不符合中文语音识别纠错要求，且无同音字、错别字或专有名词错误，故原样输出。 The tribal chieftain called for the boy and presented him with 50 pieces of code.
+ja.wav	7.20	2259	25	0	152	2082	1	0	0.000	うちの中学は弁当制で持っていきない場合は50円の学校販売のパンを買う。
+ko.wav	4.61	5514	19	0	103	5393	1	0	0.000	조 금만 생각 을 하 면서 살 면 훨씬 편할 거야.
+user_self_sample.wav	1.79	953	13	0	85	854	1	0	0.167	1加1等于2
+yue.wav	5.15	825	17	0	101	707	1	0	0.200	这几个字都表达不到我想讲的意思。
+zh-combined.wav	32.47	4392	100	0	696	3595	6	0	NA	谁在前面肯定就是谁是都是从A点动F是右边这个对理画图？你画图步画尝试解答下看他这能算出究系。或者说结合提议来探究关系。来，他现在让我们探究的是什么呢？是吧？
+zh-voice-sample-f.wav	4.32	1032	16	0	96	920	1	0	0.000	来，我们带进去15减去0，再加上。
+zh-voice-sample-m.wav	4.00	1927	15	0	96	1817	1	0	0.143	对啊，你肯定在求个值啊，你给我算一下，你看一下它也是求M的值。
+zh.wav	5.59	993	20	0	126	847	1	0	0.000	开饭时间早上9点至下午5点。

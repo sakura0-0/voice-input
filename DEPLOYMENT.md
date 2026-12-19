@@ -219,6 +219,7 @@ tail -f ~/.local/state/voice-input/llm.log
 | 换更小 LLM（更快） | 下载 Qwen3-1.7B / Qwen2.5-3B 的 Q4_K_M GGUF，配置 `llm_model_path = "..."`（llama-server 由 daemon 自动拉起，参数用 `llm_threads`/`llm_ctx_size`） |
 | 关闭 VoxLock 按需提取 | `enhance = "off"`（省 ~80MB 常驻、混合段不再多花 1.5–3s） |
 | 不需要 Whisper 引擎 | 可删除 `models/whisper-large-v3-turbo/`（约 1GB），并保持 `engine = "sensevoice"` |
+| 需要更高语境准确性（长句） | 运行 `bash scripts/download_models.sh --extra-asr` 后设置 `engine = "qwen3_asr"`（可选 `"funasr_nano"`）；Qwen3-ASR 内存约 1.5GB，长句比 SenseVoice 慢但更准，短中文可能有繁体/数字格式差异 |
 | 调整门控严格度 | `threshold`（默认 0.55）：调低提高召回、调高更严格；`gate_mode = "legacy"` 仅用于对比旧规则 |
 
 ### 3.3 切换引擎 / 开启全量 VoxLock

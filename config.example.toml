@@ -4,7 +4,11 @@
 # 全局热键（global-hotkey 语法）
 hotkey = "ctrl+shift+m"
 
-# ASR 引擎："sensevoice"（快、中文推荐）或 "whisper"（large-v3-turbo int8，较慢）
+# ASR 引擎：
+#   sensevoice   默认，最快
+#   whisper      Whisper large-v3-turbo int8（较慢，中文实测不如 SenseVoice）
+#   qwen3_asr    Qwen3-ASR-0.6B int8（强语境/长音频，需 download_models.sh --extra-asr）
+#   funasr_nano  Fun-ASR-Nano 800M int8（需 download_models.sh --extra-asr）
 engine = "sensevoice"
 language = "auto"        # SenseVoice: auto/zh/en/ja/ko/yue
 use_itn = true
