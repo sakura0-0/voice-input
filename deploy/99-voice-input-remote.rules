@@ -1,0 +1,5 @@
+# Allow the active desktop user to read the Bluetooth remote's evdev key events.
+# Install: sudo cp deploy/99-voice-input-remote.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload-rules
+#          sudo udevadm trigger --subsystem-match=input --action=change
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Chromecast Remote Keyboard", MODE="0660", GROUP="input", TAG+="uaccess"

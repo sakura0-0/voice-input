@@ -23,6 +23,7 @@
 | 操作系统 | Linux x86_64 | Ubuntu 24.04（X11） | glibc 较新的发行版；llama.cpp 预编译包在 Ubuntu 22.04/24.04 可直接运行 |
 | 桌面 | X11（Xorg） | X11 | **全局热键依赖 X11（global-hotkey 的 X11 后端）**；Wayland 原生会话不支持，XWayland 也不保证可用 |
 | 音频 | PipeWire 或 PulseAudio + 可用麦克风 | 内置麦/有线耳麦/蓝牙耳机麦 | 依赖 `parecord`（pulseaudio-utils）采集 16k 单声道 |
+| 蓝牙遥控器麦克风（可选） | 支持 BLE 的 USB 蓝牙适配器 + Google TV/Chromecast 遥控器 | 同左 | 语音经 BLE ATVV（`ab5e0001` 服务）传输，非标准 HFP；需要 `python3-dbus`、`python3-gi` 和 `scripts/atvv_bridge.py`，见 README 第十三节 |
 | 输入工具 | `xclip`、`xdotool`、`notify-send` | 同左 | 剪贴板、Ctrl+V 粘贴、桌面通知 |
 | 网络 | 首次下载模型/依赖需要 | — | 运行时**零联网**（仅访问 127.0.0.1 本地 LLM） |
 
@@ -47,13 +48,15 @@
 sudo apt update
 sudo apt install -y \
   build-essential pkg-config ca-certificates curl wget aria2 bzip2 tar \
-  xclip xdotool libnotify-bin pulseaudio-utils
+  xclip xdotool libnotify-bin pulseaudio-utils \
+  python3-dbus python3-gi
 ```
 
 说明：
 - `parecord` 来自 `pulseaudio-utils`（PipeWire 的 pulse 兼容层也可用）。
 - `xclip`：写剪贴板；`xdotool`：发送 Ctrl+V；`notify-send`：桌面通知。
 - `bzip2`：解压模型 `.tar.bz2`；`aria2`（可选）：多线程下载 Qwen GGUF，没有则自动退回 `curl`。
+- `python3-dbus` / `python3-gi`：仅在启用蓝牙遥控器 ATVV 麦克风（`remote_atvv=true`）时需要；不启用可省略。
 - 本项目的 ONNX Runtime 已静态打进 `sherpa-onnx` 预编译库，**不需要** `cmake`/`clang`/`libasound2-dev`/系统 onnxruntime。
 
 ### 2.2 安装 Rust 工具链
@@ -145,7 +148,8 @@ bash scripts/install.sh
 - 安装包装脚本 `~/.local/bin/voice-input-daemon.sh`；
 - 安装开机自启 `~/.config/autostart/voice-input.desktop`；
 - 如果不存在配置/热词，复制 `config.example.toml` → `~/.config/voice-input/config.toml`、`hotwords.example.txt` → `~/.config/voice-input/hotwords.txt`；
-- 启动守护进程（并提示缺少的系统命令、X11 检查结果）。
+- 安装 ATVV 桥接脚本 `scripts/atvv_bridge.py` → `~/.local/bin/voice-input-atvv-bridge.py`；
+- 启动守护进程（并提示缺少的系统命令、X11 检查结果、python3-dbus/gi 与 udev 规则提示）。
 
 > 如果目标机器之前跑过旧的 Python SenseVoice + xbindkeys 方案，改用 `bash scripts/takeover.sh`：它会备份并停用旧方案后再安装启动新 daemon。
 
@@ -158,6 +162,7 @@ voice-input enroll --seconds 15
 - 用你日常输入的**同一个麦克风/耳机**，在相对安静环境正常语速朗读 15 秒（建议包含中英混合、数字、人名/术语）。
 - 生成 `~/.local/share/voice-input/voiceprint.json`（192 维声纹，0600）与 `enroll.wav`（用于 VoxLock 提取，0600）。
 - 更换耳机/麦克风后需要重新 enroll（不同设备声纹分布不同）。
+- **蓝牙语音遥控器（ATVV）**：需要先用 `bluetoothctl` 配对 `Chromecast Remote`，配置 `remote_atvv=true` / `remote_atvv_mac`，再用遥控器麦克风录制的 WAV 执行 `voice-input enroll --from-file <wav>`；同时保留旧内置麦声纹时备份为 `voiceprint.builtin.json` / `enroll.builtin.wav`，daemon 会按触发来源自动选择（遥控器语音键 → 遥控器声纹；键盘快捷键 → 内置麦声纹）。详细协议与步骤见 README 第十三节。
 - 查看当前输入设备：
 
 ```bash
@@ -277,7 +282,10 @@ bash scripts/stop_llm.sh   # 可选，停止本地 llama-server
 | 模型下载失败/校验失败 | 网络是否可访问 GitHub/`hf-mirror.com`；删除损坏文件后重跑 `scripts/download_models.sh`（支持续传）；`HF_ENDPOINT=https://huggingface.co` 换源；校验必须匹配 `models.sha256` |
 | `cargo build` 卡在下载预编译库 | 见 2.2 的 `SHERPA_ONNX_ARCHIVE_DIR` / `SHERPA_ONNX_LIB_DIR` 离线方式；或切换 cargo 镜像 |
 | 内存不足/OOM | 关闭 LLM：`llm_enabled=false`；关闭 Whisper 模型；少开会话；查看 `free -h`、`ps -o rss -p $(pgrep -f llama-server)` |
-| 不想要个人数据 | 删除 `~/.local/share/voice-input/voiceprint.json`、`enroll.wav`、`~/.config/voice-input/`、`~/.local/state/voice-input/`；它们都不在 Git 仓库中 |
+| 蓝牙遥控器语音键没反应/没有输入音频 | 1) `bluetoothctl info <MAC>` 确认 `Connected: yes`；2) 确认 config 中 `remote_atvv=true`、`remote_atvv_mac` 正确；3) 看 daemon.log 是否有 `ATVV listening` / `CAPS` / `STREAM_START`；4) 只能有一个 ATVV 桥接进程（`pgrep -af voice-input-atvv-bridge.py`），多余的 kill 掉；5) 确认已安装 `python3-dbus python3-gi`；6) 遥控器语音键需**按住不放**直到说完 |
+| 遥控器语音键有提示但识别结果为空/声纹拒绝 | 当前声纹需与该遥控器麦克风匹配：用遥控器按住朗读 15–25 秒保存 WAV 后 `voice-input enroll --from-file <wav>`；旧快捷键内置麦声纹备份为 `voiceprint.builtin.json`/`enroll.builtin.wav` |
+| 遥控器其他按键无法触发录音 | 需要 `remote_evdev="auto"`、`remote_key_codes=[...]`，并安装 `deploy/99-voice-input-remote.rules` 到 `/etc/udev/rules.d/` 后 `udevadm control --reload-rules && udevadm trigger --subsystem-match=input --action=change`（或临时 `setfacl -m u:$USER:rw /dev/input/eventXX`） |
+| 不想要个人数据 | 删除 `~/.local/share/voice-input/voiceprint*.json`、`enroll*.wav`、`~/.config/voice-input/`、`~/.local/state/voice-input/`；它们都不在 Git 仓库中 |
 
 ---
 
@@ -297,7 +305,7 @@ bash scripts/rollback.sh
 pkill -f "$HOME/.local/bin/voice-input daemon" 2>/dev/null || true
 bash scripts/stop_llm.sh
 rm -f "$HOME/.config/autostart/voice-input.desktop"
-rm -f "$HOME/.local/bin/voice-input" "$HOME/.local/bin/voice-input-daemon.sh"
+rm -f "$HOME/.local/bin/voice-input" "$HOME/.local/bin/voice-input-daemon.sh" "$HOME/.local/bin/voice-input-atvv-bridge.py"
 rm -f "$HOME/.local/bin/llama-server" "$HOME/.local/bin/llama-cli"
 rm -rf "$HOME/.local/state/voice-input" "$HOME/.local/share/voice-input" "$HOME/.config/voice-input"
 # 可选：如不再需要 Rust 工具链
@@ -314,6 +322,7 @@ rm -rf "$HOME/.local/state/voice-input" "$HOME/.local/share/voice-input" "$HOME/
 - 识别默认只在内存中处理音频；被拒绝/未通过声纹的音频不落盘；daemon 日志默认只记录分数、耗时与文本长度（`debug_log_text=true` 才会记录识别文本）。
 - LLM 只连接本机 `127.0.0.1:8080`；运行时无需外网。
 - 本项目未附带许可证文件；第三方模型（SenseVoice/FunASR、Silero VAD、3D-Speaker/CAM++、VoxLock、Whisper、Qwen3、llama.cpp、sherpa-onnx）各有自己的许可证与使用条款，再分发/商用前请自行核对。
+- ATVV 桥接脚本通过 BlueZ D-Bus 读取遥控器 BLE GATT 音频；它需要系统 Python 的 `dbus`/`gi` 模块，不访问网络、不落盘长期保存音频（仅 `/dev/shm/voice-input-atvv` 临时 WAV，Rust daemon 读取后立即删除）。
 
 ---
 
@@ -328,5 +337,6 @@ rm -rf "$HOME/.local/state/voice-input" "$HOME/.local/share/voice-input" "$HOME/
 - [ ] `voice-input info` 显示 `gate_mode=adaptive`、`LLM health=true`（或按需关闭 LLM）
 - [ ] 已用目标麦克风运行 `voice-input enroll --seconds 15`
 - [ ] 按快捷键能录音、上屏；`daemon.log` 显示对应段 reason 与 LLM 结果
+- [ ] （可选）遥控器：`bluetoothctl` 配对 Chromecast Remote、配置 `remote_atvv=true`、安装 `python3-dbus python3-gi`；按语音键能看到 `ATVV STREAM_START` 与“录音中（遥控器）”通知并用遥控器声纹通过门控
 - [ ] 把办公常用人名/项目名/术语加入 `~/.config/voice-input/hotwords.txt`
 - [ ] （可选）用 `bash scripts/record_bench.sh` 录本机真实办公语音做一次 `voice-input compare`

@@ -56,3 +56,15 @@ llm_context_sentences = 2
 # 自定义模型/数据目录（一般不需要）
 # models_dir = "~/.local/share/voice-input/models"
 # data_dir = "~/.local/share/voice-input"
+
+# 蓝牙遥控器/外设按键触发（Linux evdev，可选）
+# remote_evdev = "auto"              # "auto" 按名称查找，或填 /dev/input/eventXX
+# remote_device_name = "Chromecast Remote Keyboard"
+# remote_key_codes = [588, 589]      # 按下的 Linux KEY_* 键码，按一次开始/结束录音
+
+# 蓝牙语音遥控器 ATVV 麦克风（Google TV / Chromecast remote，可选）
+# 遥控器语音键按住期间通过 BLE ATVV 流式传输 16k ADPCM 音频（不是标准 HFP）。
+# 需要系统安装 python3-dbus、python3-gi，并安装 scripts/atvv_bridge.py 到 ~/.local/bin/voice-input-atvv-bridge.py。
+# remote_atvv = true
+# remote_atvv_mac = "4A:70:6D:2C:D1:1E"
+# remote_atvv_script = "~/.local/bin/voice-input-atvv-bridge.py"

@@ -63,6 +63,18 @@ pub struct Config {
     pub llm_hotwords_file: Option<String>,
     /// How many previous corrected sentences to provide as context.
     pub llm_context_sentences: usize,
+    /// Optional Linux evdev device path, or "auto" to find the remote by name below.
+    pub remote_evdev: Option<String>,
+    /// Input device name used when remote_evdev = "auto".
+    pub remote_device_name: String,
+    /// Linux key codes (KEY_*) that toggle recording when pressed on the remote.
+    pub remote_key_codes: Vec<u16>,
+    /// Enable Chromecast/Google TV remote ATVV BLE microphone (via atvv_bridge.py).
+    pub remote_atvv: bool,
+    /// Bluetooth MAC of the ATVV voice remote.
+    pub remote_atvv_mac: Option<String>,
+    /// Path to atvv_bridge.py (null => ~/.local/bin/voice-input-atvv-bridge.py).
+    pub remote_atvv_script: Option<String>,
     /// Model directory override.
     pub models_dir: Option<String>,
     /// Data directory override (voiceprint.json, enroll.wav).
@@ -102,6 +114,12 @@ impl Default for Config {
             llm_timeout_ms: 4000,
             llm_hotwords_file: None,
             llm_context_sentences: 2,
+            remote_evdev: None,
+            remote_device_name: "Chromecast Remote Keyboard".into(),
+            remote_key_codes: Vec::new(),
+            remote_atvv: false,
+            remote_atvv_mac: None,
+            remote_atvv_script: None,
             models_dir: None,
             data_dir: None,
         }
@@ -187,6 +205,15 @@ impl Config {
 
     pub fn enroll_wav_path(&self) -> PathBuf {
         self.data_dir().join("enroll.wav")
+    }
+
+    pub fn remote_atvv_script(&self) -> PathBuf {
+        if let Some(p) = &self.remote_atvv_script {
+            if !p.is_empty() {
+                return expand_home(p);
+            }
+        }
+        home_dir().join(".local/bin/voice-input-atvv-bridge.py")
     }
 
     pub fn llm_bin(&self) -> PathBuf {

@@ -8,10 +8,14 @@ use anyhow::{bail, Context, Result};
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use std::collections::VecDeque;
-use std::fs::OpenOptions;
-use std::io::Write;
+use std::fs::{File, OpenOptions};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::io::AsRawFd;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 struct RecState {
@@ -44,6 +48,214 @@ fn preview(text: &str, max_chars: usize) -> String {
     } else {
         p
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct InputEvent {
+    tv_sec: i64,
+    tv_usec: i64,
+    type_: u16,
+    code: u16,
+    value: i32,
+}
+
+fn find_remote_evdev(name: &str) -> Option<String> {
+    let entries = std::fs::read_dir("/sys/class/input").ok()?;
+    for e in entries.flatten() {
+        let fname = e.file_name().to_string_lossy().to_string();
+        if !fname.starts_with("event") {
+            continue;
+        }
+        let name_path = e.path().join("device/name");
+        if let Ok(n) = std::fs::read_to_string(&name_path) {
+            if n.trim() == name {
+                return Some(format!("/dev/input/{}", fname));
+            }
+        }
+    }
+    None
+}
+
+fn spawn_remote_listener(cfg: &Config) -> Option<Arc<AtomicBool>> {
+    let mode = cfg.remote_evdev.as_deref()?.trim();
+    if mode.is_empty() || cfg.remote_key_codes.is_empty() {
+        return None;
+    }
+    let auto = mode.eq_ignore_ascii_case("auto");
+    let fixed_path = if auto { None } else { Some(mode.to_string()) };
+    let device_name = cfg.remote_device_name.clone();
+    let keys = cfg.remote_key_codes.clone();
+    let trigger = Arc::new(AtomicBool::new(false));
+    let trigger_thread = Arc::clone(&trigger);
+    std::thread::spawn(move || {
+        let mut last_err = String::new();
+        let mut opened_logged = false;
+        loop {
+            let path = if auto {
+                find_remote_evdev(&device_name)
+            } else {
+                fixed_path.clone()
+            };
+            let Some(path) = path else {
+                if last_err != "not_found" {
+                    vlog!("等待遥控器设备出现: 名称='{}'（连接后自动监听）", device_name);
+                    last_err = "not_found".into();
+                }
+                std::thread::sleep(Duration::from_secs(2));
+                continue;
+            };
+            match File::open(&path) {
+                Ok(mut f) => {
+                    if !opened_logged {
+                        vlog!(
+                            "遥控器按键监听已启动: {} (触发键码={:?})",
+                            path,
+                            keys
+                        );
+                        opened_logged = true;
+                        last_err.clear();
+                    }
+                    let mut buf = [0u8; std::mem::size_of::<InputEvent>()];
+                    loop {
+                        match f.read_exact(&mut buf) {
+                            Ok(()) => {
+                                let ev: InputEvent = unsafe {
+                                    std::ptr::read_unaligned(buf.as_ptr() as *const InputEvent)
+                                };
+                                if ev.type_ == 1 && ev.value == 1 {
+                                    if keys.contains(&ev.code) {
+                                        vlog!("遥控器触发键按下: code={}", ev.code);
+                                        trigger_thread.store(true, Ordering::SeqCst);
+                                    } else {
+                                        vlog!("遥控器按键: code={}", ev.code);
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                let msg = e.to_string();
+                                if msg != last_err {
+                                    vlog!("遥控器按键读取中断({}): {}，等待重连", path, msg);
+                                    last_err = msg;
+                                }
+                                opened_logged = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    let kind = e.kind();
+                    let hint = if kind == std::io::ErrorKind::PermissionDenied {
+                        "权限不足：请安装 /etc/udev/rules.d/99-voice-input-remote.rules 或让用户可读该设备"
+                    } else {
+                        "无法打开设备"
+                    };
+                    let msg = format!("{}: {}", hint, e);
+                    if msg != last_err {
+                        vlog!("遥控器设备 {} 打开失败: {}", path, msg);
+                        last_err = msg;
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_secs(3));
+        }
+    });
+    Some(trigger)
+}
+
+fn spawn_atvv_listener(cfg: &Config) -> Option<Receiver<Vec<f32>>> {
+    if !cfg.remote_atvv {
+        return None;
+    }
+    let Some(mac) = cfg.remote_atvv_mac.clone() else {
+        vlog!("remote_atvv=true 但未配置 remote_atvv_mac，跳过 ATVV 遥控器麦克风");
+        return None;
+    };
+    let script = cfg.remote_atvv_script();
+    if !script.exists() {
+        vlog!("ATVV 桥接脚本不存在: {}（请安装 scripts/atvv_bridge.py）", script.display());
+        return None;
+    }
+    let out_dir = PathBuf::from("/dev/shm/voice-input-atvv");
+    let _ = std::fs::create_dir_all(&out_dir);
+    let (tx, rx) = mpsc::channel::<Vec<f32>>();
+    let script_s = script.to_string_lossy().to_string();
+    let out_s = out_dir.to_string_lossy().to_string();
+    let notify_enabled = cfg.notify;
+    std::thread::spawn(move || loop {
+        let mut cmd = Command::new("python3");
+        cmd.args([
+            "-u",
+            &script_s,
+            "--mac",
+            &mac,
+            "--out-dir",
+            &out_s,
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .stdin(Stdio::null());
+        #[cfg(target_os = "linux")]
+        unsafe {
+            use std::os::unix::process::CommandExt;
+            cmd.pre_exec(|| {
+                // Ensure the bridge exits if the daemon is killed/restarted.
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
+        match cmd.spawn() {
+            Ok(mut child) => {
+                vlog!("ATVV 遥控器麦克风桥接已启动: mac={}", mac);
+                if let Some(out) = child.stdout.take() {
+                    let reader = BufReader::new(out);
+                    for line in reader.lines() {
+                        match line {
+                            Ok(l) if l.starts_with("ATVV_START\t") => {
+                                vlog!("ATVV 语音键按下，开始采集");
+                                notify(notify_enabled, "🎙 录音中（遥控器）… 松开语音键结束");
+                            }
+                            Ok(l) if l.starts_with("UTTERANCE\t") => {
+                                let parts: Vec<&str> = l.split('\t').collect();
+                                if parts.len() >= 2 {
+                                    let path = PathBuf::from(parts[1]);
+                                    let dur_txt = parts.get(2).copied().unwrap_or("?");
+                                    match crate::audio::read_wav(&path) {
+                                        Ok(samples) => {
+                                            let _ = std::fs::remove_file(&path);
+                                            vlog!(
+                                                "ATVV 收到语音: 时长={}s 采样={}",
+                                                dur_txt,
+                                                samples.len()
+                                            );
+                                            let _ = tx.send(samples);
+                                        }
+                                        Err(e) => {
+                                            vlog!("ATVV WAV 读取失败({}): {}", path.display(), e);
+                                            let _ = std::fs::remove_file(&path);
+                                        }
+                                    }
+                                }
+                            }
+                            Ok(l) => {
+                                let t = l.trim();
+                                if !t.is_empty() {
+                                    vlog!("[atvv] {}", t);
+                                }
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                }
+                let status = child.wait();
+                vlog!("ATVV bridge 退出: {:?}，3 秒后重启", status);
+            }
+            Err(e) => vlog!("启动 ATVV bridge 失败: {}", e),
+        }
+        std::thread::sleep(Duration::from_secs(3));
+    });
+    Some(rx)
 }
 
 fn spawn_llm_server(cfg: &Config) -> Option<Child> {
@@ -131,6 +343,19 @@ fn stop_and_process(
         }
     };
     let stop_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    process_samples(samples, reason, stop_ms, t0, cfg, engine, recent);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_samples(
+    samples: Vec<f32>,
+    reason: &str,
+    stop_ms: f64,
+    t0: Instant,
+    cfg: &Config,
+    engine: &mut SpeechEngine,
+    recent: &mut VecDeque<String>,
+) {
     let dur = samples.len() as f32 / SR as f32;
     vlog!(
         "录音结束({}) 时长 {:.2}s 停止耗时 {:.0}ms",
@@ -144,7 +369,26 @@ fn stop_and_process(
         return;
     }
 
-    let profile = match load_profile(&cfg.voiceprint_path()) {
+    // Remote ATVV audio uses the main profile (enrolled with the remote mic);
+    // other capture paths (built-in mic hotkey) prefer a separate .builtin profile if present.
+    let use_builtin = reason != "atvv"
+        && cfg.data_dir().join("voiceprint.builtin.json").exists();
+    let profile_path = if use_builtin {
+        cfg.data_dir().join("voiceprint.builtin.json")
+    } else {
+        cfg.voiceprint_path()
+    };
+    let enroll_path = if use_builtin {
+        cfg.data_dir().join("enroll.builtin.wav")
+    } else {
+        cfg.enroll_wav_path()
+    };
+    vlog!(
+        "声纹配置: {} ({})",
+        profile_path.display(),
+        if use_builtin { "内置麦/默认麦克风" } else { "遥控器 ATVV 麦克风" }
+    );
+    let profile = match load_profile(&profile_path) {
         Ok(p) => p,
         Err(e) => {
             vlog!("声纹文件读取失败: {}", e);
@@ -161,9 +405,8 @@ fn stop_and_process(
         return;
     }
 
-    let voice_sample = cfg.enroll_wav_path();
-    let voice_sample_opt = if voice_sample.exists() {
-        Some(voice_sample.as_path())
+    let voice_sample_opt = if enroll_path.exists() {
+        Some(enroll_path.as_path())
     } else {
         None
     };
@@ -396,6 +639,8 @@ pub fn run(cfg: Config) -> Result<()> {
         .register(hotkey)
         .with_context(|| format!("注册全局热键失败: {}", cfg.hotkey))?;
     vlog!("全局热键已注册: {}", cfg.hotkey);
+    let remote_trigger = spawn_remote_listener(&cfg);
+    let atvv_rx = spawn_atvv_listener(&cfg);
 
     let rx = GlobalHotKeyEvent::receiver();
     let mut recording: Option<Recorder> = None;
@@ -438,32 +683,53 @@ pub fn run(cfg: Config) -> Result<()> {
             continue;
         }
 
-        if let Ok(ev) = rx.recv_timeout(Duration::from_millis(20)) {
-            if ev.state() == HotKeyState::Pressed {                let now = Instant::now();
-                if now.duration_since(last_press) < Duration::from_millis(300) {
+        if let Some(arx) = &atvv_rx {
+            while let Ok(samples) = arx.try_recv() {
+                if recording.is_some() {
+                    vlog!("收到 ATVV 语音时正在热键录音，忽略本次 ATVV 音频");
                     continue;
                 }
-                last_press = now;
-                if recording.is_some() {
-                    let rec = recording.take().unwrap();
-                    rec_state = None;
-                    stop_and_process(rec, "hotkey", &cfg, &mut engine, &mut recent);
-                } else {
-                    match Recorder::start(cfg.source.as_deref()) {
-                        Ok(rec) => {
-                            vlog!("热键触发，开始录音");
-                            notify(cfg.notify, "🎙 录音中… 说完再按一次结束");
-                            rec_state = Some(RecState {
-                                last_len: 0,
-                                last_speech: Instant::now(),
-                                loud_secs: 0.0,
-                            });
-                            recording = Some(rec);
-                        }
-                        Err(e) => {
-                            vlog!("启动录音失败: {}", e);
-                            notify(cfg.notify, &format!("录音启动失败：{}", e));
-                        }
+                let t0 = Instant::now();
+                process_samples(samples, "atvv", 0.0, t0, &cfg, &mut engine, &mut recent);
+            }
+        }
+
+        let mut triggered = false;
+        if let Ok(ev) = rx.recv_timeout(Duration::from_millis(20)) {
+            if ev.state() == HotKeyState::Pressed {
+                triggered = true;
+            }
+        }
+        if let Some(flag) = &remote_trigger {
+            if flag.swap(false, Ordering::SeqCst) {
+                triggered = true;
+            }
+        }
+        if triggered {
+            let now = Instant::now();
+            if now.duration_since(last_press) < Duration::from_millis(300) {
+                continue;
+            }
+            last_press = now;
+            if recording.is_some() {
+                let rec = recording.take().unwrap();
+                rec_state = None;
+                stop_and_process(rec, "hotkey", &cfg, &mut engine, &mut recent);
+            } else {
+                match Recorder::start(cfg.source.as_deref()) {
+                    Ok(rec) => {
+                        vlog!("热键/遥控器触发，开始录音");
+                        notify(cfg.notify, "🎙 录音中（内置麦）… 说完再按一次结束");
+                        rec_state = Some(RecState {
+                            last_len: 0,
+                            last_speech: Instant::now(),
+                            loud_secs: 0.0,
+                        });
+                        recording = Some(rec);
+                    }
+                    Err(e) => {
+                        vlog!("启动录音失败: {}", e);
+                        notify(cfg.notify, &format!("录音启动失败：{}", e));
                     }
                 }
             }

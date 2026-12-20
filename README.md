@@ -37,7 +37,9 @@ xbindkeys (Ctrl+Shift+M) → sv_type.py
 
 ## 二、新方案架构
 
-单二进制 `voice-input`（`~/voice-input`，已安装到 `~/.local/bin/voice-input`），ONNX Runtime 静态嵌入，无 Python、无 torch、运行时零联网。
+Rust 主程序 `voice-input`（`~/voice-input`，已安装到 `~/.local/bin/voice-input`），ONNX Runtime 静态嵌入，无 torch、运行时零联网。
+
+> 可选蓝牙遥控器语音输入：代号为 `scripts/atvv_bridge.py` 的 Python 3 辅助脚本通过 BlueZ D-Bus 接收 Google TV/Chromecast 遥控器语音键的 BLE ATVV 音频并交给 Rust daemon（仅 `remote_atvv=true` 时启用，见第十三节）。核心识别/声控/LLM 调度仍为 Rust 二进制。
 
 ```
 Ctrl+Shift+M (global-hotkey, XGrabKey)
@@ -97,6 +99,7 @@ xclip 写剪贴板 → 30ms → xdotool --clearmodifiers ctrl+v
 - 对比测试集与结果：`~/voice-input/bench/`（音频文件不随仓库分发；见 `bench/README.md`）
 - 示例配置：`~/voice-input/config.example.toml`；示例热词：`~/voice-input/hotwords.example.txt`
 - 部署与移植文档：`~/voice-input/DEPLOYMENT.md`；新机安装脚本：`scripts/install.sh`
+- 蓝牙遥控器 ATVV 桥接：`scripts/atvv_bridge.py`（安装到 `~/.local/bin/voice-input-atvv-bridge.py`）；遥控器按键触发 udev 规则：`deploy/99-voice-input-remote.rules`
 - 模型/运行时下载脚本：`scripts/download_models.sh`（按 `models.sha256` 校验；模型权重与 llama.cpp 不提交到 Git）
 - 二进制：`~/.local/bin/voice-input`
 - 模型目录：`~/.local/share/voice-input/models/`（共约 332MB，SHA256 见 `~/voice-input/models.sha256`）
@@ -168,11 +171,17 @@ voice-input daemon
 | `llm_endpoint` | `"http://127.0.0.1:8080"` | llama-server 本地 OpenAI 兼容地址 |
 | `llm_bin` | `null` | llama-server 路径（默认 `~/.local/bin/llama-server`） |
 | `llm_model_path` | `null` | GGUF 路径（默认 `<data_dir>/models/llm/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`） |
-| `llm_threads` | `8` | llama-server 线程数 |
+| `llm_threads` | `16` | llama-server 线程数 |
 | `llm_ctx_size` | `4096` | 上下文窗口 |
 | `llm_timeout_ms` | `4000` | LLM 请求超时，超时自动回退原始 ASR 文本 |
 | `llm_hotwords_file` | `null` | 热词表路径（默认 `~/.config/voice-input/hotwords.txt`） |
 | `llm_context_sentences` | `2` | 传入上文句数（仅内存保存，不落盘） |
+| `remote_evdev` | `null` | 可选：`"auto"` 或 `/dev/input/eventXX`，监听遥控器其他按键触发录音（需要 udev 权限规则） |
+| `remote_device_name` | `"Chromecast Remote Keyboard"` | `remote_evdev="auto"` 时匹配的 evdev 设备名 |
+| `remote_key_codes` | `[]` | 触发录音切换的 Linux KEY_* 键码列表（如 `[588, 589]`） |
+| `remote_atvv` | `false` | 是否启用蓝牙遥控器 ATVV 麦克风（Google TV/Chromecast 遥控器语音键） |
+| `remote_atvv_mac` | `null` | 遥控器蓝牙 MAC，如 `"4A:70:6D:2C:D1:1E"` |
+| `remote_atvv_script` | `null` | ATVV 桥接脚本路径（默认 `~/.local/bin/voice-input-atvv-bridge.py`） |
 | `models_dir` / `data_dir` | `null` | 自定义模型/数据目录 |
 
 ## 七、切换与回滚
@@ -375,3 +384,73 @@ enhance = "auto"         # off | auto | voxlock
 - **Fun-ASR-Nano 不推荐作为默认**：中文短句和粤语/代码混合弱于 SenseVoice，慢且加载重；仅长歌词类有亮点。
 - **SenseVoiceSmall 仍是低延迟默认引擎**（短句 0.05–0.15s、中文简体标点稳定），Qwen3-ASR 作为可选高精度引擎（尤其适合长句办公听写）。
 - 同时修复了 LLM 纠错的两个保护问题：纯英文/无 CJK 文本直接跳过 LLM（避免模型输出中文解释）；输出含“原句/原样输出/无法”等解释性标记或新 prompt 违规时自动回退原文。
+
+
+## 十三、蓝牙语音遥控器（Google TV / Chromecast）ATVV 麦克风接入（2026-12-20）
+
+许多 9.9 元级“Google TV / Chromecast 语音蓝牙遥控器（G9 / N9N / GA01919/20/23 兼容款）”在 Linux 下只表现为 BLE HID 按键设备：`evtest` 能看到方向键/Home/Back/音量等，但**语音键没有任何 HID 事件、也没有标准蓝牙 HFP 麦克风输入源**。逆向/公开资料表明它的语音走 **BLE ATVV（Audio Transfer over BLE）** 私有 GATT 服务，需要主机主动订阅特征并下发开麦命令才能拿到 ADPCM 音频流。
+
+### 13.1 协议要点（本项目已实现）
+
+- 设备：`Chromecast Remote`（BLE HID + ATVV）
+- ATVV 服务 UUID：`ab5e0001-5a21-4f05-bc7d-af01f617b664`
+  - `ab5e0002-...` transmit（write）：主机发送控制命令
+  - `ab5e0003-...` audio（notify）：音频通知（ADPCM 字节流）
+  - `ab5e0004-...` control（notify）：控制/能力通知
+- 握手：
+  1. `StartNotify` 订阅 audio + control；
+  2. 向 transmit 写 `0a 01 00 00 03 03` 查询能力；
+  3. 收到 `0b ...` 能力包（实测：`0b 01 00 02 03 00 f7 01 00` → version 0x0100，codec 0x02 = 16kHz IMA ADPCM，frameSize=247）；
+  4. 按住遥控器语音键，收到 `STREAM_START (04 ...)` / `MIC_OPEN_REQUEST (08)` → 向 transmit 写 `0c 00` 开麦；
+  5. audio notify 到达：按 247 字节分帧 → 高半字节优先 IMA ADPCM 解码（2 samples/byte）→ 16kHz PCM；
+  6. `SYNC (0a ...)` 携带 predictor/stepIndex 时重置解码器；松开语音键收到 `STREAM_STOP (00 ...)` → 写 `0d <session>` 关麦。
+
+### 13.2 部署与启用
+
+1. 安装依赖（Ubuntu）：
+   ```bash
+   sudo apt install -y python3-dbus python3-gi
+   ```
+2. 将 `scripts/atvv_bridge.py` 安装到 `~/.local/bin/voice-input-atvv-bridge.py`（`scripts/install.sh` 会自动做）。
+3. 先用 `bluetoothctl` 配对并信任遥控器（按住遥控器 Back+Home 至 LED 闪烁，Ubuntu 上 `scan on` 找到 `Chromecast Remote` 后 `pair/trust/connect`）。
+4. 在 `~/.config/voice-input/config.toml` 中启用（MAC 换成你的遥控器）：
+   ```toml
+   remote_atvv = true
+   remote_atvv_mac = "4A:70:6D:2C:D1:1E"
+   ```
+   重启 daemon 后日志应出现：
+   ```
+   ATVV 遥控器麦克风桥接已启动: mac=...
+   ATVV listening ... (ATVV 16k ADPCM)
+   ATVV CAPS version=0x0100 frame=247 codec=2 sr=16000
+   ```
+5. **用遥控器麦克风注册声纹**：先手动运行桥接并按住语音键连续朗读 12–25 秒，保存成 WAV 后注册（不同麦克风音色差异大，必须重新注册）：
+   ```bash
+   # 先停掉 daemon 避免桥接抢占；或临时把 config 的 remote_atvv 设为 false
+   python3 ~/.local/bin/voice-input-atvv-bridge.py --mac <MAC> --out-dir /dev/shm/voice-input-atvv &
+   # 按住遥控器语音键朗读 ~15-25 秒后松开，脚本会保存 /dev/shm/voice-input-atvv/atvv-*.wav
+   # 如需保留内置麦声纹用于旧快捷键模式，先备份：
+   cp ~/.local/share/voice-input/voiceprint.json ~/.local/share/voice-input/voiceprint.builtin.json
+   cp ~/.local/share/voice-input/enroll.wav ~/.local/share/voice-input/enroll.builtin.wav
+   voice-input enroll --from-file /dev/shm/voice-input-atvv/atvv-*.wav --threshold 0.55
+   ```
+6. 之后**按住遥控器语音键说话，松开自动识别上屏**（ATVV 是硬件 push-to-talk）；按下时弹出通知 `🎙 录音中（遥控器）… 松开语音键结束`。
+
+### 13.3 双触发模式兼容（键盘快捷键 / 遥控器语音键）
+
+| 触发方式 | 麦克风 | 声纹 |
+|---|---|---|
+| 遥控器语音键（按住说、松开结束） | 遥控器内置麦（ATVV 16k ADPCM） | `voiceprint.json` / `enroll.wav` |
+| 键盘 `Ctrl+Shift+M`（按一次开始/再按结束） | 系统默认麦克风（`parecord` 默认源，通常是内置麦） | 若存在 `voiceprint.builtin.json` / `enroll.builtin.wav` 则使用它们，否则主声纹 |
+
+- 日志会打印 `声纹配置: ... (内置麦/默认麦克风)` 或 `(遥控器 ATVV 麦克风)`。
+- 旧快捷键通知改为 `🎙 录音中（内置麦）… 说完再按一次结束`，遥控器通知为 `🎙 录音中（遥控器）… 松开语音键结束`。
+- 默认 `remote_key_codes = []` 关闭遥控器其他 HID 键触发（避免误触内置麦录音）；如需把遥控器其他键当快捷键，可设 `remote_evdev = "auto"`、`remote_key_codes = [588, 589]` 并安装 `deploy/99-voice-input-remote.rules`。
+- 实测：25.13s 遥控器朗读捕获成功，SenseVoice 正确转写，遥控器声纹 8 样本/23.09s、一致性 0.901，门控分数 0.785–0.991；按住语音键的多段实测均通过门控并上屏。
+
+### 13.4 限制
+
+- 仅支持已连接且支持 ATVV 服务的 Google TV/Chromecast 类遥控器；不同固件可能需要调整 codec/帧参数（`scripts/atvv_bridge.py` 中已按能力包自适应 frameSize/codec）。
+- BLE 音频流仅在按住语音键期间存在；松开后没有额外尾部音频。
+- 桥接需要系统 `python3-dbus`、`python3-gi` 与 BlueZ；若目标机器没有这些 Python 绑定，需安装或后续把桥接用 Rust/zbus 重写。
+- 若同时运行两个 ATVV 客户端会抢订阅/命令；daemon 通过父进程死亡信号自动清理自己的桥接进程。
